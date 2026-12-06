@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="stand-surum" content="6 Ara 16:15">
+<meta name="stand-surum" content="6 Ara 17:14">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14191a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -480,6 +480,10 @@
   body.yatayDuzen.buyukDuzen #kAltYuva .izgara3{display:flex;gap:6px}
   body.yatayDuzen.buyukDuzen #kAltYuva button{min-height:38px;padding:4px 12px;font-size:13px;background:rgba(0,0,0,.45);color:#fff;border-color:rgba(255,255,255,.35)}
   body.yatayDuzen.buyukDuzen #kAltYuva #durBtn{width:auto;color:#ffb0b0;border-color:rgba(255,140,140,.6)}
+  /* 6 Ara: V3, telefon dik: 180/Başlangıç/Dur satırı joystick'in üstünde (alt köşeler joystick ve kendi görüntün) */
+  body.dikTam.buyukDuzen #kAltYuva{bottom:calc(min(44vw,200px) + 26px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:center}
+  body.dikTam.buyukDuzen #kAltYuva button{min-height:34px;padding:3px 10px;font-size:12.5px}
+  body.dikTam.buyukDuzen #kPadYuva{bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(44vw,200px)}
   /* ===== büyük düzen (19 Eki): dört köşe, saydam yuvarlak düğmeler =====
      üst sıra: solda ayar, ortada Pixel düğmeleri, sağda kapat · sol üst: bilgi + kim burada
      sağ üst: kişi kutuları · sağ alt: kendi kutun + Beni göster / Konuş · sol alt: joystick */
@@ -710,7 +714,7 @@
     <button class="ikon" id="ayarAcBtn" aria-label="Ayarlar ve kalibrasyon">⚙</button>
   </header>
   <div id="takilmaKutu" class="gizle" role="alert"><b>Bağlantı kurulamıyor</b><span id="takilmaYazi"></span></div>
-  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 16:15</p>
+  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 17:14</p>
 
   <div class="anaUst" id="anaUst">
     <button class="genis vurgu kameraAc" id="kameraAcBtn">📷 Evi izle</button>
@@ -2554,7 +2558,7 @@
   // ---------- kişi kutularını taşıma: sürükle, bırakınca en yakın köşeye otursun ----------
   // Köşe bu telefonda saklanır, dik ve yatay ayrı. Köşe düğmelerin hemen içinde: hiçbir şeyin üstüne binmez.
   var kutuSuruk=null, kutuSurukSon=0;
-  function kutuKoseAnahtar(){ return "stand_kutuKose_"+(document.body.classList.contains("yatayDuzen")?"yatay":"dik"); }
+  function kutuKoseAnahtar(){ return "stand_kutuKose_"+(document.body.classList.contains("yatayDuzen")&&!document.body.classList.contains("dikTam")?"yatay":"dik"); }
   function kutuKose(){ var k=null; try{ k=localStorage.getItem(kutuKoseAnahtar()); }catch(h){} return /^(sol|sag)(Ust|Alt)$/.test(k||"")?k:"sagUst"; }
   function kutuEngeller(){
     var ekran=E("kEkran"), er=ekran.getBoundingClientRect(), l=[];
@@ -2842,6 +2846,7 @@
     document.body.classList.toggle("turV3",t==="v3"); document.body.classList.toggle("turMota",t==="mota");
     var s=E("standTurSec"); if(s){ s.value=sec; s.options[0].textContent="Otomatik ("+(t==="v3"?"V3":"Mota")+")"; }
     var y=E("ayarTurYazi"); if(y) y.textContent="· "+(t==="v3"?"V3 (gimbal)":"Mota");
+    if(t!==turSon&&grAcik){ try{ duzenUygula(); }catch(h){} }   // 6 Ara: V3'e geçince dik tam ekran
     if(t!==turSon){ if(turSon) yaz("Stand düzeni: "+(t==="v3"?"V3 (gimbal)":"Mota")+(sec==="oto"?" (otomatik)":"")+"."); turSon=t; }
   }
   E("standTurSec").addEventListener("change",function(){
@@ -4064,7 +4069,7 @@
   // ---------- ev kamerası (Pixel, kendi görüntü sistemi) ----------
   // Pixel'deki kamera.html ile WebRTC. EMQX sadece tanışma mesajlarını taşır: comitok/<oda>/goruntu/k (kameraya), /i (bize).
   var GR_BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SAYFA_SURUM="6 Ara 16:15";
+  var SAYFA_SURUM="6 Ara 17:14";
   var grTurnVar=false, grKamSurum="";   // aktarma (TURN) bilgisi Pixel'den teklifle gelir; burada girilmez
   var grAcik=false, grPc=null, grIstekte=false, grBekleme=null, grOlcum=null, grYet=null;
   var grYedekTik=null, grYedekOldu=false, grKapaliYazildi=false;   // 23 Eki: teklif gelmezse isteği bir kez tekrarla
@@ -4469,10 +4474,14 @@
   function grSunucuBaglandi(){ if(grPixelIstiyor()&&!grPc&&!grDevralindi&&grGorunur()) grBaglan(); }
   var grYatayMedya=window.matchMedia?window.matchMedia("(orientation: landscape)"):null;
   function duzenUygula(){
-    var yatay=grAcik&&!!(grYatayMedya&&grYatayMedya.matches);
-    var b=grAcik&&(yatay||E("kamDuzen").value!=="klasik"||(gsAktif&&!gsPixelModu()));
+    var yatayGercek=grAcik&&!!(grYatayMedya&&grYatayMedya.matches);
+    var b=grAcik&&(yatayGercek||E("kamDuzen").value!=="klasik"||(gsAktif&&!gsPixelModu()));
+    // 6 Ara: V3'te telefon dik tutulunca da görüntü tüm ekran (180/Başlangıç/Dur görüntünün üstünde, konumlar şeritte)
+    var dikTam=grAcik&&!yatayGercek&&b&&document.body.classList.contains("turV3")&&window.innerWidth<700&&!(gsAktif&&!gsPixelModu());
+    var yatay=yatayGercek||dikTam;
     document.body.classList.toggle("buyukDuzen",b);
     document.body.classList.toggle("yatayDuzen",yatay);
+    document.body.classList.toggle("dikTam",dikTam);
     var ust=E("standKontrol"), izg=E("standIzgara"), dur=E("durBtn");
     if(b){
       if(padEl.parentNode!==E("kPadYuva")){ padBirak(); E("kPadYuva").appendChild(padEl); }
