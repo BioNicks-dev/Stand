@@ -83,6 +83,12 @@ final class Gimbal {
     // durum (sayfa okur)
     private volatile String durum = "kapali", ad = "", sonHata = "";
     private volatile int pilMv = -1, mod = -1, takipHizi = -1;
+    // 6 Ara: mod kilidi. istenenMod = sayfadan (ya da kumandanın M tuşundan) seçilen mod; gimbal kendiliğinden
+    // başka moda geçerse Pixel geri alır. PF/L'de eğme kilitli olduğu için elle hareket sırasında geçici PTF kullanılır.
+    private volatile int istenenMod = 1;
+    private long sonModGonder = 0, kumandaModZaman = 0, kilitPencere = 0;
+    private int kilitSay = 0;
+    private boolean kilitKapali = false;
     private volatile Boolean sarj = null;
     // 27 Kas: AI kamera ve bekleme (gimbalın kendi bildirimlerinden, kesin olanlar)
     private volatile Boolean aiAcik = null;          // 03 2B / 00 98 01 = açık; 00 99 01 01 = kapandı
@@ -165,6 +171,7 @@ final class Gimbal {
             o.put("pilMv", g.pilMv);
             o.put("sarj", g.sarj != null && g.sarj);
             o.put("mod", g.mod);
+            o.put("imod", g.istenenMod);
             o.put("modAd", g.mod >= 0 && g.mod < 4 ? MOD_AD[g.mod] : "");
             o.put("takipHizi", g.takipHizi);
             o.put("cevap", g.sonCevap > 0 && SystemClock.elapsedRealtime() - g.sonCevap < 5000);
@@ -392,9 +399,36 @@ final class Gimbal {
         if (g == null || m < 0 || m > 3) return;
         g.h.post(() -> {
             int hz = g.takipHizi >= 0 ? g.takipHizi : 1;
+            g.istenenMod = m; g.kilitKapali = false; g.kilitSay = 0;
+            if (g.ayar != null) g.ayar.edit().putInt("istenenMod", m).apply();
             g.gonder(paket(0x00, 0x7C, new int[] { 0, 0, m, hz }));
-            Kayit.yaz("Gimbal: mod " + MOD_AD[m] + ".");
+            Kayit.yaz("Gimbal: mod " + MOD_AD[m] + " seçildi (Pixel bu modu korur).");
         });
+    }
+
+    // 6 Ara: kumandanın M tuşuna bir kez basıldı (kart iletti): sıradaki mod değişimi kullanıcının seçimidir
+    static void kumandaModTusu() {
+        final Gimbal g = ben;
+        if (g == null) return;
+        g.h.post(() -> g.kumandaModZaman = SystemClock.elapsedRealtime());
+    }
+
+    // elle hareket için gereken mod: PF ve L'de eğme kilitli, o yüzden hareket sırasında PTF
+    private int hareketModu() { return (istenenMod == 0 || istenenMod == 2) ? 1 : istenenMod; }
+
+    // 6 Ara: gimbal seçili moddan çıktıysa geri al (durum cevabı 00 57 geldikçe çağrılır)
+    private void modKilit(long t) {
+        if (!hazir || testAktif || kilitKapali || mod < 0) return;
+        boolean el = hareketEdiyor || gitAktif || t - durZaman < 3000;
+        int bek = el ? hareketModu() : istenenMod;
+        if (mod == bek || t - sonModGonder < 4000) return;
+        if (t - kilitPencere > 120000) { kilitPencere = t; kilitSay = 0; }
+        if (++kilitSay > 5) { kilitKapali = true; Kayit.yaz("Gimbal: mod sürekli değişiyor, mod kilidi durdu (sayfadan mod seçince yeniden açılır)."); return; }
+        boolean hareketSonu = !el && mod == 1 && (istenenMod == 0 || istenenMod == 2);
+        gonder(paket(0x00, 0x7C, new int[] { 0, 0, bek, takipHizi >= 0 ? takipHizi : istenenHiz }));
+        Kayit.yaz(hareketSonu ? "Gimbal: hareket bitti, seçili moda (" + MOD_AD[bek] + ") dönüldü."
+                              : "Gimbal: mod kendiliğinden " + MOD_AD[mod] + " olmuştu, " + MOD_AD[bek] + " moduna geri alındı.");
+        mod = bek;
     }
 
     // 0 = yatay, 1 = dikey, 2 = ters yatay (26 Kas denemesiyle düzeltildi)
@@ -423,6 +457,7 @@ final class Gimbal {
             egmeIsaret = ayar.getInt("egmeIsaret", 1) < 0 ? -1 : 1;
             durYontem = ayar.getInt("durYontem2", 1) == 0 ? 0 : 1;        // 16:25 ölçümü: B (önce yüz ortada) eğmede 22° yerine 2° kaydı
             istenenHiz = Math.max(0, Math.min(3, ayar.getInt("takipHiz", 2)));
+            istenenMod = Math.max(0, Math.min(3, ayar.getInt("istenenMod", 1)));
             ayarYazi = ayar.getString("ayarOzet", "Henüz ayarlanmadı.");
             ongoru = Math.max(0.15, Math.min(0.70, ayar.getFloat("ongoru", 0.30f)));
         } catch (Exception e) { }
@@ -590,7 +625,8 @@ final class Gimbal {
                 hazir = true; durum = "bagli"; sonHata = ""; hazirZaman = SystemClock.elapsedRealtime();
                 Kayit.yaz("Gimbal: bağlandı (" + ad + "), açılış paketleri gönderiliyor.");
                 for (String p : ACILIS) kuyruk.add(hexten(p));
-                kuyruk.add(paket(0x00, 0x7C, new int[] { 0, 0, 1, istenenHiz }));   // PTF + seçili takip hızı (uzaktan kontrol için)
+                kuyruk.add(paket(0x00, 0x7C, new int[] { 0, 0, istenenMod, istenenHiz }));   // 6 Ara: seçili mod (varsayılan PTF) + seçili takip hızı
+                sonModGonder = SystemClock.elapsedRealtime();
                 yazNext();
             });
         }
@@ -633,6 +669,7 @@ final class Gimbal {
 
     private void gonder(byte[] b) {
         if (!hazir || b == null) return;
+        if (b.length > 5 && b[4] == 0x00 && (b[5] & 0xFF) == 0x7C) sonModGonder = SystemClock.elapsedRealtime();   // 6 Ara: mod kilidi kendi komutumuzu bilsin
         if (kuyruk.size() > 40) kuyruk.clear();       // tıkandıysa eskileri at
         kuyruk.add(b);
         yazNext();
@@ -658,7 +695,7 @@ final class Gimbal {
                             Kayit.yaz("Gimbal: mod " + MOD_AD[mod] + " idi, hareket için PTF'ye alındı.");
                             mod = 1;
                         }
-                        else if (mod == 1 && takipHizi >= 0 && takipHizi != istenenHiz) gonder(paket(0x00, 0x7C, new int[] { 0, 0, 1, istenenHiz }));
+                        else if ((mod == 1 || mod == 3) && takipHizi >= 0 && takipHizi != istenenHiz) gonder(paket(0x00, 0x7C, new int[] { 0, 0, mod, istenenHiz }));
                         gonder(paket(0x03, 0x2B, new int[] { 0, 0 }));     // tracker'ın kendi takibini durdur (Hohem Joy da yapıyor)
                         gonder(takip(0, 0, 0, 0));
                         sonAkis = simdi;
@@ -696,7 +733,7 @@ final class Gimbal {
                     nabizSay++;
                     gonder(hexten("AA550600074956FF"));
                     if (nabizSay % 2 == 0) gonder(paket(0x07, 0x2B, new int[0]));   // 27 Kas: AI kamera durumu sorusu (sadece okur), cevabı kayda yazılır
-                    if (nabizSay % 30 == 0) gonder(hexten("AA550600075764FF"));
+                    if (nabizSay % 5 == 0) gonder(hexten("AA550600075764FF"));   // 6 Ara: 30 sn yerine 5 sn (mod kilidi için; sadece okur)
                 }
             }
             h.postDelayed(this, HAREKET_ARA);
@@ -1033,7 +1070,17 @@ final class Gimbal {
             kopruOgren(gY[i], t);
         } else if (grup == 0x00 && komut == 0x57 && veriBoy >= 2) {
             int m = v[v.length - 4] & 0xFF, hz = v[v.length - 3] & 0xFF;
-            if (m <= 3) { if (m != mod && mod >= 0) Kayit.yaz("Gimbal: mod " + MOD_AD[m] + " oldu."); mod = m; }
+            if (m <= 3) {
+                long t = SystemClock.elapsedRealtime();
+                boolean degisti = m != mod;
+                if (degisti && mod >= 0) Kayit.yaz("Gimbal: mod " + MOD_AD[m] + " oldu.");
+                mod = m;
+                if (degisti && t - kumandaModZaman < 6000 && m != istenenMod) {   // kumandanın M tuşu: yeni seçim bu
+                    istenenMod = m; kilitKapali = false; kilitSay = 0; kumandaModZaman = 0;
+                    if (ayar != null) ayar.edit().putInt("istenenMod", m).apply();
+                    Kayit.yaz("Gimbal: mod kumandadan " + MOD_AD[m] + " seçildi.");
+                } else modKilit(t);
+            }
             if (hz <= 3) takipHizi = hz;
         }
     }

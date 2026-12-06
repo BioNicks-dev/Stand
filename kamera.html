@@ -397,7 +397,7 @@
 (function(){
   var SUNUCU_ADRES="wss://l08d16ff.ala.us-east-1.emqxsl.com:8084/mqtt", SUNUCU_KULLANICI="telefon";
   var BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SURUM="27 Kas 22:22";                       // sürüm damgası (iPhone'a da gider)
+  var SURUM="6 Ara 15:20";                       // sürüm damgası (iPhone'a da gider)
   var TURN_ADRES="free.expressturn.com:3478";     // ExpressTURN ücretsiz hesap (adres gizli değil; kullanıcı adı/şifre ayarlardan)
   var ZIL_SURE=3000, ZIL_ARA=300000;                 // zil 3 sn; 5 dk içinde tekrar çalmaz
   // Pixel uygulaması (22 Eki): sayfa "Stand Kamera" uygulamasının içinde açıldıysa uygulama kendini StandApp adıyla tanıtır.
@@ -2793,7 +2793,7 @@
   function gimbalOzet(){
     if(!gimbalVar()) return null;
     var g={}; try{ g=JSON.parse(APP.gimbalDurum()); }catch(h){ return null; }
-    return {durum:g.durum||"", pil:g.pilMv>0?g.pilMv:null, sarj:!!g.sarj, mod:(typeof g.mod==="number"&&g.mod>=0)?g.mod:null,
+    return {durum:g.durum||"", pil:g.pilMv>0?g.pilMv:null, sarj:!!g.sarj, mod:(typeof g.mod==="number"&&g.mod>=0)?g.mod:null, imod:(typeof g.imod==="number")?g.imod:null,
       yatay:(typeof g.yatay==="number")?g.yatay:null, egme:(typeof g.egme==="number")?g.egme:null, gidiyor:!!g.gidiyor, vardi:g.vardi||null, sinir:!!g.sinir, tani:g.vardi&&g.tani?g.tani:null, roll:(typeof g.roll==="number")?g.roll:null, ai:(typeof g.ai==="number")?g.ai:-1, bekleme:!!g.bekleme, kart:kartOzet()};
   }
   function gimbalUzakDur(){
@@ -2810,7 +2810,7 @@
     if(m.c180){ gimbalUzakDur(); try{ APP.gimbal180(m.c180>0?1:-1); }catch(h){} yaz("Stand sayfası: gimbal 180°"+(m.ad?" ("+m.ad+")":"")+"."); return; }
     if(m.aiDur){ if(typeof APP.gimbalAiDur==="function"){ try{ APP.gimbalAiDur(); }catch(h){} } yaz("Stand sayfası: AI takibi durduruldu"+(m.ad?" ("+m.ad+")":"")+"."); return; }
     if(m.sinirUnut){ try{ APP.gimbalSinirUnut(); }catch(h){} return; }
-    if(m.kart){ if(typeof APP.kartKomut==="function"){ try{ APP.kartKomut(String(m.kart)); }catch(h){} } if(m.kart==="isik") yaz("Stand sayfası: gimbal ışığı"+(m.ad?" ("+m.ad+")":"")+"."); return; }
+    if(m.kart){ if(typeof APP.kartKomut==="function"){ try{ APP.kartKomut(String(m.kart)); }catch(h){} } if(m.kart==="isik") yaz("Stand sayfası: gimbal ışığı"+(m.ad?" ("+m.ad+")":"")+"."); else if(m.kart==="baslangic") yaz("Stand sayfası: gimbal başlangıca (kart)"+(m.ad?" ("+m.ad+")":"")+"."); else if(m.kart==="cevir") yaz("Stand sayfası: telefon çevrildi (kart)"+(m.ad?" ("+m.ad+")":"")+"."); return; }
     if(m.dur){
       if(gbUzakTik){ clearInterval(gbUzakTik); gbUzakTik=null; } gbUzakSon=0;
       var geri=Math.max(0,Math.min(1500,Number(m.geri)||0));
