@@ -6,7 +6,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 
 // 6 Ara: kimse izlemezken gimbal varsayılana döner (Pixel kuralı: izleyen kalmazsa her şey kapanır).
-// Son izleyen çıkınca hemen: gimbal ışığı kapanır, mod PTF'ye döner.
+// Son izleyen çıkınca (20 sn kimse gelmezse): gimbal ışığı kapanır, mod PTF'ye döner.
 // N dk içinde kimse gelmezse: gimbal başlangıca döner (kumanda kartı 16+ ile Fonksiyon tuşu 2 kez). AI kamera açıksa dönmez.
 // Kamera sayfası uyurken de çalışsın diye uygulamada (bekçinin yanında) duruyor; sayfa sadece izleyen sayısını söyler.
 final class Bosta {
@@ -39,15 +39,10 @@ final class Bosta {
         h().post(() -> {
             int once = izleyen;
             izleyen = n;
-            if (n > 0) { h.removeCallbacks(donus); return; }
+            if (n > 0) { h.removeCallbacks(donus); h.removeCallbacks(bos); return; }
             if (once == 0) return;   // zaten boştaydı
-            // hemen: ışık ve mod
-            StringBuilder b = new StringBuilder();
-            if (KumandaKarti.isikAcik()) { KumandaKarti.komut("isik"); b.append(" ışık kapatıldı,"); }
-            if (Gimbal.modVarsayilana()) b.append(" mod PTF'ye döndü,");
-            int d = dk(c);
-            if (d > 0) { h.removeCallbacks(donus); h.postDelayed(donus, d * 60000L); b.append(" ").append(d).append(" dk sonra başlangıca dönülecek."); }
-            if (b.length() > 0) Kayit.yaz("Kimse izlemiyor:" + b);
+            // 6 Ara: 20 sn bekle (bağlanırken yeniden deneme ya da kısa kopma "kimse yok" sayılmasın)
+            h.removeCallbacks(bos); h.postDelayed(bos, 20000);
         });
     }
 
@@ -58,4 +53,17 @@ final class Bosta {
         KumandaKarti.komut("baslangic");
         Kayit.yaz("Kimse izlemiyor: gimbal başlangıca döndü.");
     };
+
+    private static final Runnable bos = () -> {
+        if (izleyen != 0) return;
+        {
+            StringBuilder b = new StringBuilder();
+            if (KumandaKarti.isikAcik()) { KumandaKarti.komut("isik"); b.append(" ışık kapatıldı,"); }
+            if (Gimbal.modVarsayilana()) b.append(" mod PTF'ye döndü,");
+            int d = dk(c);
+            if (d > 0) { h.removeCallbacks(donus); h.postDelayed(donus, d * 60000L); b.append(" ").append(d).append(" dk sonra başlangıca dönülecek."); }
+            if (b.length() > 0) Kayit.yaz("Kimse izlemiyor:" + b);
+        }
+    };
+
 }
