@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="stand-surum" content="6 Ara 15:57">
+<meta name="stand-surum" content="6 Ara 16:01">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14191a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,7 +64,8 @@
   #kGbMenu .ust button{width:30px;height:30px;min-height:0;padding:0;border:0;background:none;color:#fff}
   #kGbMenu .modS{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:rgba(255,255,255,.08);border:1px solid transparent;color:#fff;border-radius:10px;padding:7px 8px;margin:0 0 5px;min-height:0;font:inherit}
   #kGbMenu .modS b{min-width:34px;font-size:13px}
-  #kGbMenu .modS.secili{border-color:#fff;background:rgba(255,255,255,.2)}
+  #kGbMenu .modS.secili,#kGbMenu .yonS button.secili{border-color:#fff;background:rgba(255,255,255,.2)}
+  #kGbMenu .yonS button{border:1px solid transparent}
   #kGbMenu .yonS{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0 6px}
   #kGbMenu .yonS button,#kGbMenu .tekS{min-height:0;padding:7px 4px;font:inherit;font-size:12px;border-radius:9px;border:0;background:rgba(255,255,255,.12);color:#fff}
   #kGbMenu .tekS{width:100%;margin-bottom:4px}
@@ -678,6 +679,9 @@
       <div class="baslik">Yön</div>
       <div class="yonS"><button type="button" data-yy="1">Dikey</button><button type="button" data-yy="0">Yatay</button><button type="button" data-yy="2">Ters yatay</button></div>
       <button type="button" class="tekS gizle" id="gbCevirBtn">Telefonu çevir (öne / arkaya)</button>
+      <div class="sadeceYonetici" id="gbDonusBolum"><div class="baslik">Kimse izlemeyince başlangıca dön</div>
+      <div class="yonS" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-dk="0">Kapalı</button><button type="button" data-dk="2">2 dk</button><button type="button" data-dk="5">5 dk</button><button type="button" data-dk="15">15 dk</button></div>
+      <p class="not">Son izleyen çıktıktan bu kadar sonra gimbal sıfırlanır (tam karşı, dikey). AI kamera açıkken dönmez. Kumanda kartı gerekir.</p></div>
     </div>
     <div id="kPadYuva"></div>
     <div id="kZoomGosterge"></div>
@@ -713,7 +717,7 @@
     <button class="ikon" id="ayarAcBtn" aria-label="Ayarlar ve kalibrasyon">⚙</button>
   </header>
   <div id="takilmaKutu" class="gizle" role="alert"><b>Bağlantı kurulamıyor</b><span id="takilmaYazi"></span></div>
-  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 15:57</p>
+  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 16:01</p>
 
   <div class="anaUst" id="anaUst">
     <button class="genis vurgu kameraAc" id="kameraAcBtn">📷 Evi izle</button>
@@ -2962,6 +2966,7 @@
     E("gbModRozet").setAttribute("aria-label","Gimbal modu "+(typeof g.mod==="number"?MA[g.mod]:"bilinmiyor")+". Dokun: mod ve yön menüsü");
     Array.prototype.forEach.call(E("kGbMenu").querySelectorAll(".modS"),function(d){ d.classList.toggle("secili",Number(d.getAttribute("data-m"))===sm); });
     E("gbCevirBtn").classList.toggle("gizle",!gbKart16());
+    Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-dk]"),function(d){ d.classList.toggle("secili",typeof g.donusDk==="number"&&Number(d.getAttribute("data-dk"))===g.donusDk); });
     var ib=E("gbIsikBtn"), iv=g.kart&&typeof g.kart.i==="boolean"?g.kart.i:null;   // ışık durumu gimbalın kendi bildirimi; bilinmiyorsa sadece "Işık"
     ib.classList.toggle("acik",iv===true); ib.setAttribute("aria-label",iv===null?"Gimbal ışığı":(iv?"Gimbal ışığı açık (kapat)":"Gimbal ışığı kapalı (aç)"));
     E("kGbIsik").classList.toggle("goster",iv===true);   // parlaklık/renk sadece ışık açıkken (gimbal o zaman dinliyor)   // parlaklık/renk sadece ışık açıkken çalışır   // 27 Kas: kumanda kartı hazırsa ışık + roll
@@ -2982,6 +2987,9 @@
   });
   Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-yy]"),function(d){
     d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",yon:Number(d.getAttribute("data-yy")),ad:benimAdim()}); bildiri("Gimbal: "+d.textContent,2000,"bilgi"); };
+  });
+  Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-dk]"),function(d){
+    d.onclick=function(){ if(!gbAktif()||!yonetici()) return; grGonder({t:"gimbal",donusDk:Number(d.getAttribute("data-dk")),ad:benimAdim()}); bildiri("Başlangıca dönüş: "+d.textContent,2000,"bilgi"); };
   });
   // 6 Ara: telefonu öne/arkaya çevir (kumandada Fonksiyon tuşu 3 kez; kart 16. sürüm)
   E("gbCevirBtn").onclick=function(){ if(!gbAktif()||!kontrolVarMi()||!gbKart16()) return; grGonder({t:"gimbal",kart:"cevir",ad:benimAdim()}); bildiri("Telefon çevriliyor",2000,"bilgi"); };
@@ -4063,7 +4071,7 @@
   // ---------- ev kamerası (Pixel, kendi görüntü sistemi) ----------
   // Pixel'deki kamera.html ile WebRTC. EMQX sadece tanışma mesajlarını taşır: comitok/<oda>/goruntu/k (kameraya), /i (bize).
   var GR_BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SAYFA_SURUM="6 Ara 15:57";
+  var SAYFA_SURUM="6 Ara 16:01";
   var grTurnVar=false, grKamSurum="";   // aktarma (TURN) bilgisi Pixel'den teklifle gelir; burada girilmez
   var grAcik=false, grPc=null, grIstekte=false, grBekleme=null, grOlcum=null, grYet=null;
   var grYedekTik=null, grYedekOldu=false, grKapaliYazildi=false;   // 23 Eki: teklif gelmezse isteği bir kez tekrarla
