@@ -15,6 +15,7 @@ final class Bosta {
     private static Handler h;
     private static Context c;
     private static int izleyen = -1;
+    private static volatile long donusZaman = 0;   // duvar saati (ms); 0 = yok. Bekçinin 30 sn'lik kontrolü bakar (uykuda da işler)
 
     private static synchronized Handler h() {
         if (h == null) { HandlerThread t = new HandlerThread("bosta"); t.start(); h = new Handler(t.getLooper()); }
@@ -39,11 +40,19 @@ final class Bosta {
         h().post(() -> {
             int once = izleyen;
             izleyen = n;
-            if (n > 0) { h.removeCallbacks(donus); h.removeCallbacks(bos); return; }
+            if (n > 0) { donusZaman = 0; h.removeCallbacks(bos); return; }
             if (once == 0) return;   // zaten boştaydı
             // 6 Ara: 20 sn bekle (bağlanırken yeniden deneme ya da kısa kopma "kimse yok" sayılmasın)
             h.removeCallbacks(bos); h.postDelayed(bos, 20000);
         });
+    }
+
+    // Bekci.kontrol her 30 sn'de çağırır
+    static void kontrol() {
+        long z = donusZaman;
+        if (z == 0 || System.currentTimeMillis() < z) return;
+        donusZaman = 0;
+        h().post(donus);
     }
 
     private static final Runnable donus = () -> {
@@ -61,7 +70,7 @@ final class Bosta {
             if (KumandaKarti.isikAcik()) { KumandaKarti.komut("isik"); b.append(" ışık kapatıldı,"); }
             if (Gimbal.modVarsayilana()) b.append(" mod PTF'ye döndü,");
             int d = dk(c);
-            if (d > 0) { h.removeCallbacks(donus); h.postDelayed(donus, d * 60000L); b.append(" ").append(d).append(" dk sonra başlangıca dönülecek."); }
+            if (d > 0) { donusZaman = System.currentTimeMillis() + d * 60000L; b.append(" ").append(d).append(" dk sonra başlangıca dönülecek."); }
             if (b.length() > 0) Kayit.yaz("Kimse izlemiyor:" + b);
         }
     };
