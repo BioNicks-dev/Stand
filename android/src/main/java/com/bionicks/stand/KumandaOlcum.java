@@ -1,6 +1,7 @@
 package com.bionicks.stand;
 
 import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGattCharacteristic;
 import android.bluetooth.BluetoothGattDescriptor;
@@ -8,7 +9,10 @@ import android.bluetooth.BluetoothGattServer;
 import android.bluetooth.BluetoothGattServerCallback;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -50,6 +54,60 @@ final class KumandaOlcum {
         p.edit().putInt("olcumSurum", s).apply();
         final KumandaOlcum o = new KumandaOlcum(c);
         o.h.postDelayed(o::basla, 20000);
+    }
+
+    // 6 Ara C1: Bluetooth AÇILDIĞI AN (Google servislerinden önce) kumanda servislerini kaydetmeyi dener.
+    // Önce 1 numaralık yer tutucu servis (ilk boş numarayı öğrenir, KAPATILMAZ), hemen ardından dolgu + FFE0 + dolgu + AE00.
+    // Sonucu kayda yazar ve kapatır. Yayın yok, gimbala dokunmaz. Her uygulama sürümünde en fazla 3 kez.
+    private static boolean dinliyor = false;
+    static synchronized void btDinle(Context c) {
+        if (dinliyor) return;
+        dinliyor = true;
+        final Context ac = c.getApplicationContext();
+        BroadcastReceiver r = new BroadcastReceiver() {
+            @Override public void onReceive(Context x, Intent e) {
+                if (e.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) != BluetoothAdapter.STATE_ON) return;
+                SharedPreferences p = ac.getSharedPreferences("stand", Context.MODE_PRIVATE);
+                int s = Guncelle.benimSurum(ac);
+                int n = p.getInt("c1Surum", 0) == s ? p.getInt("c1Sayi", 0) : 0;
+                if (n >= 3) return;
+                p.edit().putInt("c1Surum", s).putInt("c1Sayi", n + 1).apply();
+                KumandaOlcum o = new KumandaOlcum(ac);
+                o.h.post(o::hizliOlcum);
+            }
+        };
+        ac.registerReceiver(r, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+    }
+
+    private void hizliOlcum() {
+        BluetoothGattService yer = new BluetoothGattService(u16(0xF0FE), BluetoothGattService.SERVICE_TYPE_PRIMARY);
+        List<BluetoothGattService> l = new ArrayList<>();
+        l.add(yer);
+        kur(l, () -> {
+            if (eklenen.isEmpty()) { kapat(); Kayit.yaz("Kumanda ölçümü C1: Bluetooth açılınca sunucu kurulamadı"); return; }
+            final int t = yer.getInstanceId();
+            if (t + 1 > HEDEF_FFE0) {
+                kapat();
+                Kayit.yaz("Kumanda ölçümü C1: SONUÇ: Bluetooth açılınca bile ilk boş numara " + hx(t) + " (hedef " + hx(HEDEF_FFE0) + "'dan büyük). Yarış tutmadı.");
+                return;
+            }
+            List<BluetoothGattService> l2 = new ArrayList<>();
+            dolgu(l2, HEDEF_FFE0 - t - 1, 0xF100);
+            final BluetoothGattService f = ffe0();
+            l2.add(f);
+            dolgu(l2, HEDEF_AE00 - (HEDEF_FFE0 + FFE0_BOY), 0xF200);
+            final BluetoothGattService a = ae00();
+            l2.add(a);
+            kur(l2, () -> {
+                int fBas = f.getInstanceId(), aBas = a.getInstanceId();
+                String fk = kanallar(f), ak = kanallar(a);
+                kapat();
+                Kayit.yaz("Kumanda ölçümü C1: Bluetooth açılınca ilk boş numara " + hx(t) + "; FFE0 " + hx(fBas) + " " + fk + ", AE00 " + hx(aBas) + " " + ak);
+                Kayit.yaz("Kumanda ölçümü C1: SONUÇ: " + (fBas == HEDEF_FFE0 && aBas == HEDEF_AE00
+                        ? "AYNI. Pixel, Bluetooth açılır açılmaz kaydolursa kumandanın numaralarını tutturabiliyor."
+                        : "FARKLI (araya başka servis girdi ya da numaralar beklenenden farklı)."));
+            });
+        });
     }
 
     private static String hx(int n) { return String.format("0x%02X", n); }
@@ -162,6 +220,7 @@ final class KumandaOlcum {
     // Servisleri sırayla ekler (Android aynı anda tek ekleme kabul eder), bitince "son" çalışır
     private void kur(List<BluetoothGattService> l, Runnable son) {
         sira.clear(); sira.addAll(l); eklenen.clear(); bitince = son;
+        if (sunucu != null) { sonraki(); return; }   // 6 Ara C1: açık sunucuya eklemeye devam
         try {
             BluetoothManager bm = (BluetoothManager) c.getSystemService(Context.BLUETOOTH_SERVICE);
             sunucu = bm.openGattServer(c, new BluetoothGattServerCallback() {
