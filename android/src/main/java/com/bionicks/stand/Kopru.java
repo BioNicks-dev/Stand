@@ -126,6 +126,7 @@ final class Kopru {
     // 27 Kas: kumanda kartı (ışık, roll)
     @JavascriptInterface public String kartDurum() { return KumandaKarti.durumJson(); }
     @JavascriptInterface public void kartKomut(String k) { KumandaKarti.komut(k); }
+    @JavascriptInterface public void izleyenSayisi(int n) { Bosta.izleyenDegisti(Bekci.baglam(), n); }   // 6 Ara
 
     @JavascriptInterface public void durdur() {
         Kayit.yaz("Uygulama elle durduruldu.");

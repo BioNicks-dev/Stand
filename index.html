@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="stand-surum" content="6 Ara 16:01">
+<meta name="stand-surum" content="6 Ara 16:15">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14191a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -58,19 +58,18 @@
   /* 6 Ara: gimbal modu rozeti (görüntünün sağ kenarı, her düzende) ve dokununca açılan mod/yön menüsü */
   #kGbYan button.gbRozet{width:auto;min-width:44px;height:34px;border-radius:17px;padding:0 10px 0 8px;gap:5px;font:600 13px/1 system-ui,-apple-system,sans-serif;letter-spacing:.3px}
   #kGbYan button.gbRozet svg{width:18px;height:18px}
-  #kGbMenu{position:absolute;right:calc(64px + var(--gsa,0px));top:50%;transform:translateY(-50%);z-index:8;width:min(260px,72%);max-height:88%;overflow:auto;background:rgba(0,0,0,.86);color:#fff;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.35}
+  #kGbMenu{position:absolute;right:calc(62px + var(--gsa,0px));top:50%;transform:translateY(-50%);z-index:8;width:min(210px,62%);max-height:80%;overflow:auto;background:rgba(0,0,0,.82);color:#fff;border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.3}
   #kGbMenu.gizle{display:none}
-  #kGbMenu .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600}
+  #kGbMenu .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;font-weight:600}
   #kGbMenu .ust button{width:30px;height:30px;min-height:0;padding:0;border:0;background:none;color:#fff}
-  #kGbMenu .modS{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:rgba(255,255,255,.08);border:1px solid transparent;color:#fff;border-radius:10px;padding:7px 8px;margin:0 0 5px;min-height:0;font:inherit}
-  #kGbMenu .modS b{min-width:34px;font-size:13px}
+  #kGbMenu .yonS.dort{grid-template-columns:repeat(4,1fr)}
   #kGbMenu .modS.secili,#kGbMenu .yonS button.secili{border-color:#fff;background:rgba(255,255,255,.2)}
   #kGbMenu .yonS button{border:1px solid transparent}
   #kGbMenu .yonS{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:4px 0 6px}
   #kGbMenu .yonS button,#kGbMenu .tekS{min-height:0;padding:7px 4px;font:inherit;font-size:12px;border-radius:9px;border:0;background:rgba(255,255,255,.12);color:#fff}
   #kGbMenu .tekS{width:100%;margin-bottom:4px}
   #kGbMenu .baslik{opacity:.7;font-size:12px;margin:6px 0 2px}
-  #kGbMenu .not{opacity:.65;font-size:11.5px;margin:4px 0 0}
+  #kGbMenu .not{opacity:.75;font-size:11.5px;margin:2px 0 0;min-height:1.3em}
   #kGbYan .gbYanSira{display:flex;flex-direction:row-reverse;gap:6px;align-items:center}
   #kGbYan button{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.38);color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none}
   #kGbYan button.ek{width:40px;height:40px;display:none}
@@ -670,18 +669,12 @@
       </div>
     </div>
     <div id="kGbMenu" class="gizle" role="dialog" aria-label="Gimbal modu ve yönü">
-      <div class="ust"><span>Gimbal modu</span><button type="button" id="kGbMenuKapat" aria-label="Kapat"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
-      <button type="button" class="modS" data-m="1"><b>PTF</b><span>Yatay ve eğme takip eder. Uzaktan kullanım için önerilen.</span></button>
-      <button type="button" class="modS" data-m="0"><b>PF</b><span>Sadece yatay takip eder, eğme sabit kalır.</span></button>
-      <button type="button" class="modS" data-m="2"><b>L</b><span>Hepsi kilitli: telefon hep aynı yöne bakar.</span></button>
-      <button type="button" class="modS" data-m="3"><b>POV</b><span>Üç eksen de takip eder (yan yatma dahil).</span></button>
-      <p class="not">Seçtiğin modu Pixel korur; gimbal kendiliğinden değiştirirse geri alır. PF ve L'de joystick hareket boyunca geçici olarak PTF kullanır.</p>
+      <div class="ust"><span>Mod</span><button type="button" id="kGbMenuKapat" aria-label="Kapat"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-kapat"/></svg></button></div>
+      <div class="yonS dort"><button type="button" class="modS" data-m="1">PTF</button><button type="button" class="modS" data-m="0">PF</button><button type="button" class="modS" data-m="2">L</button><button type="button" class="modS" data-m="3">POV</button></div>
+      <p class="not" id="gbModAciklama"></p>
       <div class="baslik">Yön</div>
-      <div class="yonS"><button type="button" data-yy="1">Dikey</button><button type="button" data-yy="0">Yatay</button><button type="button" data-yy="2">Ters yatay</button></div>
-      <button type="button" class="tekS gizle" id="gbCevirBtn">Telefonu çevir (öne / arkaya)</button>
-      <div class="sadeceYonetici" id="gbDonusBolum"><div class="baslik">Kimse izlemeyince başlangıca dön</div>
-      <div class="yonS" style="grid-template-columns:repeat(4,1fr)"><button type="button" data-dk="0">Kapalı</button><button type="button" data-dk="2">2 dk</button><button type="button" data-dk="5">5 dk</button><button type="button" data-dk="15">15 dk</button></div>
-      <p class="not">Son izleyen çıktıktan bu kadar sonra gimbal sıfırlanır (tam karşı, dikey). AI kamera açıkken dönmez. Kumanda kartı gerekir.</p></div>
+      <div class="yonS"><button type="button" data-yy="1">Dikey</button><button type="button" data-yy="0">Yatay</button><button type="button" data-yy="2">Ters</button></div>
+      <button type="button" class="tekS gizle" id="gbCevirBtn">Telefonu çevir</button>
     </div>
     <div id="kPadYuva"></div>
     <div id="kZoomGosterge"></div>
@@ -717,7 +710,7 @@
     <button class="ikon" id="ayarAcBtn" aria-label="Ayarlar ve kalibrasyon">⚙</button>
   </header>
   <div id="takilmaKutu" class="gizle" role="alert"><b>Bağlantı kurulamıyor</b><span id="takilmaYazi"></span></div>
-  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 16:01</p>
+  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 16:15</p>
 
   <div class="anaUst" id="anaUst">
     <button class="genis vurgu kameraAc" id="kameraAcBtn">📷 Evi izle</button>
@@ -760,11 +753,6 @@
   </div>
   <div id="gbIzgara" class="gizle">
     <div class="gbBilgi" id="gbBilgi">Gimbal (V3)</div>
-    <details class="gbAyrinti" id="gbYonAc"><summary>Yön</summary>
-    <div class="gbSira uc">
-      <button type="button" data-y="1">Dikey</button><button type="button" data-y="0">Yatay</button><button type="button" data-y="2">Ters yatay</button>
-    </div>
-    </details>
     <p class="not uyari gizle" id="sinirNot" style="text-align:center">Dönüş sınırına gelindi: kablo sarılmasın diye stand bu yönde daha fazla dönmüyor.</p>
   </div>
 
@@ -965,6 +953,7 @@
           <label>Ev kamerası düzeni<select id="kamDuzen"><option value="buyuk">Büyük (kontroller görüntüde)</option><option value="klasik">Klasik</option></select></label>
           <label>Ev kamerası: 8 sn dokunulmazsa sadece görüntü kalsın (Büyük düzende)<input type="checkbox" id="sadeGoruntu" checked></label>
           <label>Ev kamerasında tanıma kutularını göster<input type="checkbox" id="kutuGoster" checked></label>
+          <label class="sadeceYonetici sadeceV3">Kimse izlemeyince gimbal (ışık kapanır, mod PTF; bu süre sonra başlangıca döner)<select id="gbDonusSec"><option value="0">Başlangıca dönmesin</option><option value="2">2 dk sonra</option><option value="5" selected>5 dk sonra</option><option value="15">15 dk sonra</option></select></label>
           <label class="sadeceYonetici">Evin sesi (Pixel mikrofonu; Evi izle açıkken değişir)<select id="mikGucSec" disabled><option value="1">Normal</option><option value="2">Yüksek</option><option value="3">Çok yüksek</option></select></label>
         </div>
         <div class="panel sadeceMota" style="margin-top:8px">
@@ -1554,7 +1543,7 @@
       }
       if(konu.slice(-10)==="/goruntu/p"){ kisiMesaj(veri.toString()); return; }
       if(konu.slice(-10)==="/goruntu/d"){ try{ pixelDurum=JSON.parse(veri.toString()); pixelDurumGeldi=Date.now(); }catch(h){} try{ gbKutuYaz(); }catch(h){} pixelKutusu(); return; }
-      if(konu.slice(-10)==="/goruntu/b"){ try{ bekciDurum=JSON.parse(veri.toString()); bekciDurumGeldi=Date.now(); }catch(h){} pixelKutusu(); gmArayuz(); try{ turUygula(); }catch(h){} try{ gbKutuYaz(); }catch(h){} return; }
+      if(konu.slice(-10)==="/goruntu/b"){ try{ bekciDurum=JSON.parse(veri.toString()); bekciDurumGeldi=Date.now(); if(typeof bekciDurum.gbDk==="number"&&document.activeElement!==E("gbDonusSec")) E("gbDonusSec").value=String(bekciDurum.gbDk); }catch(h){} pixelKutusu(); gmArayuz(); try{ turUygula(); }catch(h){} try{ gbKutuYaz(); }catch(h){} return; }
       if(konu.slice(-8)==="/kamkapi"){ var kk=null; try{ kk=JSON.parse(veri.toString()); }catch(h){} kamKapiGeldi(kk); return; }
       if(konu.slice(-6)==="/kayit"){ kayitGeldi(veri.toString()); return; }
       if(konu.slice(-6)==="/arama"){ gsMesaj(veri.toString()); return; }
@@ -2965,8 +2954,8 @@
     E("gbModYazi").textContent=typeof g.mod==="number"?MA[g.mod]:"?";
     E("gbModRozet").setAttribute("aria-label","Gimbal modu "+(typeof g.mod==="number"?MA[g.mod]:"bilinmiyor")+". Dokun: mod ve yön menüsü");
     Array.prototype.forEach.call(E("kGbMenu").querySelectorAll(".modS"),function(d){ d.classList.toggle("secili",Number(d.getAttribute("data-m"))===sm); });
+    E("gbModAciklama").textContent=["PF: sadece yatay takip, eğme sabit.","PTF: yatay ve eğme takip (önerilen).","L: hepsi kilitli.","POV: üç eksen de takip."][sm]||"";
     E("gbCevirBtn").classList.toggle("gizle",!gbKart16());
-    Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-dk]"),function(d){ d.classList.toggle("secili",typeof g.donusDk==="number"&&Number(d.getAttribute("data-dk"))===g.donusDk); });
     var ib=E("gbIsikBtn"), iv=g.kart&&typeof g.kart.i==="boolean"?g.kart.i:null;   // ışık durumu gimbalın kendi bildirimi; bilinmiyorsa sadece "Işık"
     ib.classList.toggle("acik",iv===true); ib.setAttribute("aria-label",iv===null?"Gimbal ışığı":(iv?"Gimbal ışığı açık (kapat)":"Gimbal ışığı kapalı (aç)"));
     E("kGbIsik").classList.toggle("goster",iv===true);   // parlaklık/renk sadece ışık açıkken (gimbal o zaman dinliyor)   // parlaklık/renk sadece ışık açıkken çalışır   // 27 Kas: kumanda kartı hazırsa ışık + roll
@@ -2983,14 +2972,18 @@
   E("gbModRozet").onclick=function(){ E("kGbMenu").classList.toggle("gizle"); };
   E("kGbMenuKapat").onclick=function(){ E("kGbMenu").classList.add("gizle"); };
   Array.prototype.forEach.call(E("kGbMenu").querySelectorAll(".modS"),function(d){
-    d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",mod:Number(d.getAttribute("data-m")),ad:benimAdim()}); bildiri("Gimbal modu: "+d.querySelector("b").textContent,2000,"bilgi"); E("kGbMenu").classList.add("gizle"); };
+    d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",mod:Number(d.getAttribute("data-m")),ad:benimAdim()}); bildiri("Gimbal modu: "+d.textContent,2000,"bilgi"); };
   });
   Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-yy]"),function(d){
     d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",yon:Number(d.getAttribute("data-yy")),ad:benimAdim()}); bildiri("Gimbal: "+d.textContent,2000,"bilgi"); };
   });
-  Array.prototype.forEach.call(E("kGbMenu").querySelectorAll("button[data-dk]"),function(d){
-    d.onclick=function(){ if(!gbAktif()||!yonetici()) return; grGonder({t:"gimbal",donusDk:Number(d.getAttribute("data-dk")),ad:benimAdim()}); bildiri("Başlangıca dönüş: "+d.textContent,2000,"bilgi"); };
-  });
+  // 6 Ara: Ayarlar > Ev kamerası: kimse izlemeyince gimbal başlangıca (Pixel uygulaması saklar; bekçi üzerinden, Evi izle kapalıyken de)
+  E("gbDonusSec").onchange=function(){
+    var dk=Number(E("gbDonusSec").value);
+    if(!istemci||!istemci.connected){ bildiri("Sunucuya bağlı değil",2000,"bilgi"); return; }
+    istemci.publish("comitok/"+kod+"/goruntu/k",JSON.stringify({t:"gbDonus",dk:dk}));
+    bildiri("Kimse izlemeyince başlangıca dönüş: "+(dk?dk+" dk":"kapalı"),2000,"bilgi");
+  };
   // 6 Ara: telefonu öne/arkaya çevir (kumandada Fonksiyon tuşu 3 kez; kart 16. sürüm)
   E("gbCevirBtn").onclick=function(){ if(!gbAktif()||!kontrolVarMi()||!gbKart16()) return; grGonder({t:"gimbal",kart:"cevir",ad:benimAdim()}); bildiri("Telefon çevriliyor",2000,"bilgi"); };
   // 27 Kas: kumanda kartı üzerinden ışık ve roll (dokun: küçük adım, basılı tut: sürekli; kart 1,5 sn tazelenmezse durur)
@@ -4071,7 +4064,7 @@
   // ---------- ev kamerası (Pixel, kendi görüntü sistemi) ----------
   // Pixel'deki kamera.html ile WebRTC. EMQX sadece tanışma mesajlarını taşır: comitok/<oda>/goruntu/k (kameraya), /i (bize).
   var GR_BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SAYFA_SURUM="6 Ara 16:01";
+  var SAYFA_SURUM="6 Ara 16:15";
   var grTurnVar=false, grKamSurum="";   // aktarma (TURN) bilgisi Pixel'den teklifle gelir; burada girilmez
   var grAcik=false, grPc=null, grIstekte=false, grBekleme=null, grOlcum=null, grYet=null;
   var grYedekTik=null, grYedekOldu=false, grKapaliYazildi=false;   // 23 Eki: teklif gelmezse isteği bir kez tekrarla

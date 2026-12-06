@@ -406,6 +406,15 @@ final class Gimbal {
         });
     }
 
+    // 6 Ara (Bosta): kimse izlemeyince mod PTF'ye. Değiştiyse true.
+    static boolean modVarsayilana() {
+        Gimbal g = ben;
+        if (g == null || !g.hazir || g.istenenMod == 1) return false;
+        mod(1);
+        return true;
+    }
+    static boolean aiAcikMi() { Gimbal g = ben; return g != null && g.aiAcik != null && g.aiAcik; }
+
     // 6 Ara: kumandanın M tuşuna bir kez basıldı (kart iletti): sıradaki mod değişimi kullanıcının seçimidir
     static void kumandaModTusu() {
         final Gimbal g = ben;
