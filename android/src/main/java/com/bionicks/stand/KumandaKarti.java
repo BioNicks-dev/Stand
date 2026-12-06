@@ -100,6 +100,10 @@ final class KumandaKarti {
         return o.toString();
     }
 
+    // 6 Ara (Bosta): ışık açık mı (gimbalın kendi bildirimi), başlangıç komutu gönderilebilir mi
+    static boolean isikAcik() { KumandaKarti k = ben; return k != null && k.hazir && k.gimbalKartta && k.isik == 1; }
+    static boolean baslangicHazir() { KumandaKarti k = ben; return k != null && k.hazir && k.gimbalKartta && k.surumNo() >= 16; }
+
     // "6 Ara 2026, 16. surum" -> 16 (bilinmiyorsa 0)
     private int surumNo() {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\. surum").matcher(surum);

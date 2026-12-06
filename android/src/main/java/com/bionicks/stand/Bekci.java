@@ -139,6 +139,10 @@ public class Bekci extends Service {
                     final String cvp = "{\"t\":\"bkayCevap\",\"satirlar\":" + Kayit.son(80) + "}";
                     if (m2 != null) ag.execute(() -> m2.yayinla(iKonu, cvp, false));
                 }
+                else if (k.equals(konu) && govde.contains("\"t\":\"gbDonus\"")) {   // 6 Ara: Ayarlar > kimse izlemeyince başlangıca dönüş (dk)
+                    try { Bosta.dkAyarla(Bekci.this, new org.json.JSONObject(govde).optInt("dk", 5)); } catch (Exception e) { }
+                    durumGonder();
+                }
                 else if (k.equals(konu)) istekBak(govde);
                 else if (k.equals(onek + "arama")) Santral.mesaj(govde);
                 else if (k.equals(onek + "gelistirme")) {
@@ -176,7 +180,8 @@ public class Bekci extends Service {
             if (hizli()) o.put("hizli", hizliBitis);
             if (Gimbal.pilKisa() > 0) o.put("gbMv", Gimbal.pilKisa());            // 27 Kas: kamera sayfası kapalıyken de pil
             if (Gimbal.sarjKisa()) o.put("gbS", 1);                                  // ve şarj görünsün
-            o.put("gb", Gimbal.durumKisa());                               // 27 Kas: "bagli" ise Stand sayfası V3 düzenini açar
+            o.put("gb", Gimbal.durumKisa());
+            o.put("gbDk", Bosta.dk(this));                                 // 6 Ara: kimse izlemeyince başlangıca dönüş (dk, 0 kapalı)                               // 27 Kas: "bagli" ise Stand sayfası V3 düzenini açar
             BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
             int y = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             Intent pil = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));

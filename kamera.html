@@ -397,7 +397,7 @@
 (function(){
   var SUNUCU_ADRES="wss://l08d16ff.ala.us-east-1.emqxsl.com:8084/mqtt", SUNUCU_KULLANICI="telefon";
   var BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SURUM="6 Ara 16:01";                       // sürüm damgası (iPhone'a da gider)
+  var SURUM="6 Ara 16:15";                       // sürüm damgası (iPhone'a da gider)
   var TURN_ADRES="free.expressturn.com:3478";     // ExpressTURN ücretsiz hesap (adres gizli değil; kullanıcı adı/şifre ayarlardan)
   var ZIL_SURE=3000, ZIL_ARA=300000;                 // zil 3 sn; 5 dk içinde tekrar çalmaz
   // Pixel uygulaması (22 Eki): sayfa "Stand Kamera" uygulamasının içinde açıldıysa uygulama kendini StandApp adıyla tanıtır.
@@ -1419,9 +1419,8 @@
     if(!izleyenSayisi()){
       if(takipAcik) takipAyarla(false);
       if(fenerAcik&&!beklemede) fenerAyarla(false);   // bekleme modunda kamera zaten kapanıyor
-      // 6 Ara: gimbal ışığı açık kaldıysa kapat (kumanda kartı üzerinden; ışık durumu gimbalın kendi bildirimi)
-      try{ var ko=kartOzet(); if(ko&&ko.g&&ko.i===true&&typeof APP.kartKomut==="function"){ APP.kartKomut("isik"); tYaz("Son izleyen çıktı: gimbal ışığı kapatıldı."); } }catch(h){}
-      gbDonusKur();   // 6 Ara: kimse gelmezse N dk sonra gimbal başlangıca
+      // 6 Ara: gimbal ışığı, mod ve N dk sonra başlangıca dönüş uygulamada (Bosta.java; sayfa uyurken de çalışır)
+      izleyenBildir();
       if(beklemede&&!kameraSoz) kameraKapat();         // bekleme modunda görüşme bitince kamera kapanır
     }
     if(beklemede) siyahYazisi();
@@ -1552,7 +1551,7 @@
       return;
     }
     var z={pc:null,ad:ad,y:!!(m&&m.y),mik:false,buradaVar:false,sonBurada:0,kopma:null,gonderen:null,kanal:null,gelenSes:null,gelenVideo:null,bas:Date.now(),baglandi:0};
-    izleyenler[id]=z;
+    izleyenler[id]=z; izleyenBildir();
     yeniCihazKontrol(ad,m);
     taniId=id; taniSatir=[]; taniCevap=false;
     tYaz("İzleme isteği geldi ("+ad+", izleyen "+String(id).slice(-4)+", bu sayfa "+sayfaKimlik+"). Diğer izleyen: "+(izleyenSayisi()-1)+".");
@@ -1564,7 +1563,7 @@
         tYaz("Kamera hazır."); teklifHazirla(id);
       })
       .catch(function(h){
-        if(izleyenler[id]===z) delete izleyenler[id];
+        if(izleyenler[id]===z){ delete izleyenler[id]; izleyenBildir(); }
         tYaz("Kamera açılamadı: "+(h&&(h.name||h.message)||h)); taniGonder(); gonder({t:"hazirDegil",id:id});
         izleyenYazisi(); if(beklemede) siyahYazisi();
       });
@@ -2791,26 +2790,15 @@
   var gbPilYuzde=function(mv){ var v=mv/2000, e=[[3.23,0],[3.27,5],[3.40,12],[3.54,20],[3.60,25],[3.70,35],[3.75,45],[3.80,55],[3.90,68],[4.00,80],[4.10,90],[4.20,100]]; if(v<=e[0][0]) return 0; for(var i=1;i<e.length;i++){ if(v<=e[i][0]){ var a=e[i-1],b=e[i]; return Math.round(a[1]+(v-a[0])/(b[0]-a[0])*(b[1]-a[1])); } } return 100; };   // 26 Kas: lityum eğrisi (sayfadakiyle aynı)
   var gbSonOzet="", gbUzakX=0, gbUzakY=0, gbUzakSon=0, gbUzakTik=null;
   function gimbalVar(){ return !!(APP&&typeof APP.gimbalDurum==="function"); }
-  // 6 Ara: son izleyen çıktıktan N dk sonra (kimse gelmediyse) gimbal başlangıca döner: kumanda kartı (16+) ile
-  // kumandanın Fonksiyon tuşu 2 kez. AI kamera açıkken dönmez (kendi takibini bozmasın). 0 = kapalı. Ayar Evi izle'deki mod menüsünden.
-  var gbDonusDk=(function(){ try{ var v=localStorage.getItem("stand_gbDonus"); return v===null?5:Math.max(0,Number(v)||0); }catch(h){ return 5; } })(), gbDonusTik=null;
-  function gbDonusKur(){ clearTimeout(gbDonusTik); gbDonusTik=null; if(gbDonusDk>0) gbDonusTik=setTimeout(gbDonusYap,gbDonusDk*60000); }
-  function gbDonusYap(){
-    gbDonusTik=null;
-    if(izleyenSayisi()) return;
-    var g=gimbalOzet(); if(!g||g.durum!=="bagli") return;
-    if(g.ai===1){ tYaz("Kimse izlemiyor ("+gbDonusDk+" dk): AI kamera açık, gimbal başlangıca döndürülmedi."); return; }
-    var ko=g.kart;
-    if(ko&&ko.g&&Number(ko.s)>=16&&typeof APP.kartKomut==="function"){ try{ APP.kartKomut("baslangic"); }catch(h){} tYaz("Kimse izlemiyor ("+gbDonusDk+" dk): gimbal başlangıca döndü."); }
-    else tYaz("Kimse izlemiyor ("+gbDonusDk+" dk): kumanda kartı bağlı değil, gimbal başlangıca döndürülemedi.");
-  }
+  // 6 Ara: izleyen sayısını uygulamaya söyle (kimse kalmayınca ışık kapanır, mod PTF, N dk sonra başlangıç: Bosta.java)
+  function izleyenBildir(){ if(APP&&typeof APP.izleyenSayisi==="function"){ try{ APP.izleyenSayisi(izleyenSayisi()); }catch(h){} } }
   // 27 Kas: kumanda kartı (ışık, roll). b: Pixel karta bağlı, g: gimbal karta bağlı
   function kartOzet(){ if(!APP||typeof APP.kartDurum!=="function") return null; try{ return JSON.parse(APP.kartDurum()); }catch(h){ return null; } }
   function gimbalOzet(){
     if(!gimbalVar()) return null;
     var g={}; try{ g=JSON.parse(APP.gimbalDurum()); }catch(h){ return null; }
     return {durum:g.durum||"", pil:g.pilMv>0?g.pilMv:null, sarj:!!g.sarj, mod:(typeof g.mod==="number"&&g.mod>=0)?g.mod:null, imod:(typeof g.imod==="number")?g.imod:null,
-      yatay:(typeof g.yatay==="number")?g.yatay:null, egme:(typeof g.egme==="number")?g.egme:null, gidiyor:!!g.gidiyor, vardi:g.vardi||null, sinir:!!g.sinir, tani:g.vardi&&g.tani?g.tani:null, roll:(typeof g.roll==="number")?g.roll:null, ai:(typeof g.ai==="number")?g.ai:-1, bekleme:!!g.bekleme, kart:kartOzet(), donusDk:gbDonusDk};
+      yatay:(typeof g.yatay==="number")?g.yatay:null, egme:(typeof g.egme==="number")?g.egme:null, gidiyor:!!g.gidiyor, vardi:g.vardi||null, sinir:!!g.sinir, tani:g.vardi&&g.tani?g.tani:null, roll:(typeof g.roll==="number")?g.roll:null, ai:(typeof g.ai==="number")?g.ai:-1, bekleme:!!g.bekleme, kart:kartOzet()};
   }
   function gimbalUzakDur(){
     if(gbUzakTik){ clearInterval(gbUzakTik); gbUzakTik=null; }
@@ -2818,7 +2806,6 @@
   }
   function gimbalUzak(m){
     if(!gimbalVar()) return;
-    if(m.donusDk!=null){ gbDonusDk=Math.max(0,Math.min(60,Number(m.donusDk)||0)); try{ localStorage.setItem("stand_gbDonus",String(gbDonusDk)); }catch(h){} yaz("Stand sayfası: izleyen kalmayınca başlangıca dönüş "+(gbDonusDk?gbDonusDk+" dk":"kapalı")+(m.ad?" ("+m.ad+")":"")+"."); if(gbDonusTik) gbDonusKur(); return; }
     if(m.mod!=null){ try{ APP.gimbalMod(Number(m.mod)); }catch(h){} yaz("Stand sayfası: gimbal modu "+["PF","PTF","L","POV"][Number(m.mod)]+(m.ad?" ("+m.ad+")":"")+"."); return; }
     if(m.yon!=null){ try{ APP.gimbalYon(Number(m.yon)); }catch(h){} yaz("Stand sayfası: gimbal yönü "+["yatay","dikey","ters yatay"][Number(m.yon)]+(m.ad?" ("+m.ad+")":"")+"."); return; }
     // 26 Kas (Aşama 3b): açıya git, göreli, 180, sınırı unut
