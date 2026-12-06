@@ -77,7 +77,9 @@ final class KumandaKarti {
         if (k == null || s == null) return;
         if (!(s.equals("isik") || s.equals("rollbas+") || s.equals("rollbas-") || s.equals("rollbit")
               || s.equals("roll+") || s.equals("roll-")
-              || s.equals("parbas+") || s.equals("parbas-") || s.equals("parbit") || s.equals("renk") || s.equals("donus"))) return;
+              || s.equals("parbas+") || s.equals("parbas-") || s.equals("parbit") || s.equals("renk") || s.equals("donus")
+              || s.equals("baslangic") || s.equals("cevir"))) return;   // 6 Ara: kumandanın Fonksiyon tuşu 2 kez (başlangıç) / 3 kez (telefonu çevir); kart 16. sürüm
+        // eşleştirme (5 kez) ve Bluetooth silme (7 kez) bilerek YOK
         final byte[] b = s.getBytes(StandardCharsets.UTF_8);
         k.h.post(() -> { if (k.hazir) { if (k.kuyruk.size() > 10) k.kuyruk.clear(); k.kuyruk.add(b); k.yazNext(); } });
     }
@@ -93,9 +95,27 @@ final class KumandaKarti {
             o.put("g", b && taze && k.gimbalKartta);
             o.put("k", b && taze && k.kumandaKartta);   // 27 Kas (Aşama 2): gerçek kumanda karta bağlı
             if (b && taze && k.gimbalKartta && k.isik >= 0) o.put("i", k.isik == 1);
+            if (b) o.put("s", k.surumNo());   // 6 Ara: kart sürüm numarası (16 ve üstü: başlangıç/çevir)
         } catch (Exception e) { }
         return o.toString();
     }
+
+    // "6 Ara 2026, 16. surum" -> 16 (bilinmiyorsa 0)
+    private int surumNo() {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\. surum").matcher(surum);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    // 6 Ara: gimbal karttan koptu ve 60 sn içinde geri gelmediyse uyar (en çok 30 dk'da bir)
+    private long sonKopmaUyari = 0;
+    private final Runnable kopmaKontrol = () -> {
+        if (!hazir || gimbalKartta) return;
+        long t = SystemClock.elapsedRealtime();
+        if (sonKopmaUyari > 0 && t - sonKopmaUyari < 30 * 60 * 1000L) return;
+        sonKopmaUyari = t;
+        Kayit.yaz("Kumanda kartı: gimbal 60 sn'dir karta bağlı değil, uyarı gönderiliyor.");
+        Uyari.kartKopma();
+    };
 
     private void baglan() {
         if (!calisiyor || gatt != null) return;
@@ -237,6 +257,8 @@ final class KumandaKarti {
             kumandaKartta = km;
             if (!g) isik = -1;
             if (g != gimbalKartta) Kayit.yaz("Kumanda kartı: gimbal " + (g ? "karta bağlı" : "karta bağlı değil") + ".");
+            if (gimbalKartta && !g) { h.removeCallbacks(kopmaKontrol); h.postDelayed(kopmaKontrol, 60000); }
+            if (g) h.removeCallbacks(kopmaKontrol);
             gimbalKartta = g;
             int i = s.indexOf(" s=");
             String yeniSurum = i >= 0 ? s.substring(i + 3) : "";
@@ -256,6 +278,9 @@ final class KumandaKarti {
             }
         } else if (s.startsWith("K ")) {
             Kayit.yaz("Kumanda tuşu: " + s.substring(2));   // kumandanın gimbala yolladığı tuş mesajı (kart iletti)
+            // 6 Ara: "2AACC0900A10100[tuş][basış]..." M tuşu bir kez (02 01) = mod değiştirme -> Pixel bunu kullanıcının seçimi sayar
+            String t = s.substring(2);
+            if (t.length() >= 19 && t.startsWith("AACC0900A10100", 1) && t.startsWith("0201", 15)) Gimbal.kumandaModTusu();
         } else if (s.length() > 0) {
             Kayit.yaz("Kumanda kartı: " + s);
         }

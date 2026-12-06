@@ -112,8 +112,6 @@ public class Bekci extends Service {
             Sayfa.hazirla(this);
             Gimbal.baslat(this);   // uygulama 26: Hohem V3
             KumandaKarti.baslat(this);   // 27 Kas: ışık ve roll için Bluetooth kartı (kumanda köprüsü)
-            KumandaOlcum.birKez(this);
-            KumandaOlcum.btDinle(this);   // 6 Ara C1: Bluetooth açılınca hızlı ölçüm (sürüm başına en fazla 3 kez)   // 6 Ara: Pixel kumandanın numaralarını tutturabilir mi (yayın yok, sürüm başına bir kez)
             dinle();
             h.postDelayed(kontrol, 30000);
         }

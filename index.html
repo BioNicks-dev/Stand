@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="stand-surum" content="28 Kas 00:17">
+<meta name="stand-surum" content="6 Ara 15:20">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14191a">
 <meta name="mobile-web-app-capable" content="yes">
@@ -683,7 +683,7 @@
     <button class="ikon" id="ayarAcBtn" aria-label="Ayarlar ve kalibrasyon">⚙</button>
   </header>
   <div id="takilmaKutu" class="gizle" role="alert"><b>Bağlantı kurulamıyor</b><span id="takilmaYazi"></span></div>
-  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 28 Kas 00:17</p>
+  <p class="not" id="surumDamga" style="margin:-8px 0 8px;font-size:11px;opacity:.6">Sayfa: 6 Ara 15:20</p>
 
   <div class="anaUst" id="anaUst">
     <button class="genis vurgu kameraAc" id="kameraAcBtn">📷 Evi izle</button>
@@ -726,10 +726,17 @@
   </div>
   <div id="gbIzgara" class="gizle">
     <div class="gbBilgi" id="gbBilgi">Gimbal (V3)</div>
+    <details class="gbAyrinti" id="gbModAc"><summary>Mod</summary>
+    <div class="gbSira" id="gbModlar">
+      <button type="button" data-m="1">PTF</button><button type="button" data-m="0">PF</button><button type="button" data-m="2">L</button><button type="button" data-m="3">POV</button>
+    </div>
+    <p class="not" style="margin:6px 2px 0">PTF: yatay ve eğme takip eder (uzaktan kullanım için önerilen). PF: sadece yatay takip, eğme sabit. L: hepsi kilitli. POV: üç eksen de takip. Seçtiğin modu Pixel korur; gimbal kendiliğinden değiştirirse geri alır. Joystick PF ve L'de hareket boyunca geçici olarak PTF kullanır.</p>
+    </details>
     <details class="gbAyrinti" id="gbYonAc"><summary>Yön</summary>
     <div class="gbSira uc">
       <button type="button" data-y="1">Dikey</button><button type="button" data-y="0">Yatay</button><button type="button" data-y="2">Ters yatay</button>
     </div>
+    <div class="gbSira gizle" id="gbCevirSira" style="grid-template-columns:1fr"><button type="button" id="gbCevirBtn">Telefonu çevir (öne / arkaya)</button></div>
     </details>
     <p class="not uyari gizle" id="sinirNot" style="text-align:center">Dönüş sınırına gelindi: kablo sarılmasın diye stand bu yönde daha fazla dönmüyor.</p>
   </div>
@@ -2844,8 +2851,14 @@
   // V3 açıları (Pixel'in yetenek mesajından): yatay sağa +, eğme yukarı +
   function gbAci(){ var g=grYet&&grYet.gimbal; return g&&typeof g.yatay==="number"?{y:g.yatay,e:(typeof g.egme==="number"?g.egme:0)}:null; }
   var gbBas=null;   // bu oturumun ilk bakışı (Başlangıç düğmesi)
+  // 6 Ara: kumanda kartı 16. sürüm ve gimbal karta bağlıysa kumandanın kendi tuşları kullanılır
+  function gbKart16(){ var g=grYet&&grYet.gimbal; return !!(g&&g.kart&&g.kart.g&&Number(g.kart.s)>=16); }
   function gbBaslangicaGit(){
+    // gerçek başlangıç: kumandada Fonksiyon tuşuna 2 kez (gimbal kendini sıfırlar, tam karşıya bakar)
+    if(gbKart16()){ grTakipBekle(15); grGonder({t:"gimbal",kart:"baslangic",ad:benimAdim()}); bildiri("Başlangıç (gimbal sıfırlanıyor)",2000,"bilgi"); return true; }
+    // kart yoksa: oturumun ilk bakışına dön ve dikey yap (roll sıfırlanmaz)
     if(!gbBas){ bildiri("Başlangıç henüz bilinmiyor",0,"bilgi"); return false; }
+    grGonder({t:"gimbal",yon:1,ad:benimAdim()});
     grTakipBekle(15); grGonder({t:"gimbal",git:{yatay:gbBas.y,egme:gbBas.e,ad:"Başlangıç"},ad:benimAdim()}); return true;
   }
   function gbDur(){ var g=0; gbSonGonder=0; gbEgmeYon=0; gbEgmeKilit=false; grGonder({t:"gimbal",dur:1,geri:g}); }
@@ -2913,12 +2926,15 @@
     if(typeof g.roll==="number") b+=" · roll "+Math.round(g.roll)+"°";
     if(g.bekleme) b+=" · beklemede (güç tuşuyla uyanır)";
     if(g.ai===1) b+=" · AI kamera açık"; else if(g.ai===0) b+=" · AI kamera kapalı";   // 27 Kas: sadece gimbalın kesin bildirimleri
+    if(typeof g.mod==="number") b+=" · mod "+["PF","PTF","L","POV"][g.mod];
+    if(g.kart&&g.kart.b&&!g.kart.g) b+=" · ⚠ gimbal kumanda kartına bağlı değil (ışık, roll uzaktan çalışmaz): kumandayı gimbalden çıkarıp kapatın, gimbalin tekerleğine 5 kez basın";   // 6 Ara
+    E("gbCevirSira").classList.toggle("gizle",!gbKart16());
     E("kGbYan").classList.toggle("gizle",!(g.kart&&g.kart.g));   // 28 Kas: kumanda kartı varken görüntünün sağ kenarında
     var ib=E("gbIsikBtn"), iv=g.kart&&typeof g.kart.i==="boolean"?g.kart.i:null;   // ışık durumu gimbalın kendi bildirimi; bilinmiyorsa sadece "Işık"
     ib.classList.toggle("acik",iv===true); ib.setAttribute("aria-label",iv===null?"Gimbal ışığı":(iv?"Gimbal ışığı açık (kapat)":"Gimbal ışığı kapalı (aç)"));
     E("kGbIsik").classList.toggle("goster",iv===true);   // parlaklık/renk sadece ışık açıkken (gimbal o zaman dinliyor)   // parlaklık/renk sadece ışık açıkken çalışır   // 27 Kas: kumanda kartı hazırsa ışık + roll
     E("gbBilgi").textContent=b;
-    if(E("gbModlar")) Array.prototype.forEach.call(E("gbModlar").querySelectorAll("button"),function(d){ d.classList.toggle("secili",Number(d.getAttribute("data-m"))===g.mod); });
+    if(E("gbModlar")) Array.prototype.forEach.call(E("gbModlar").querySelectorAll("button"),function(d){ d.classList.toggle("secili",Number(d.getAttribute("data-m"))===(typeof g.imod==="number"?g.imod:g.mod)); });
   }
   Array.prototype.forEach.call(E("gbIzgara").querySelectorAll("button[data-m]"),function(d){
     d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",mod:Number(d.getAttribute("data-m")),ad:benimAdim()}); bildiri("Gimbal modu: "+d.textContent,2000,"bilgi"); };
@@ -2926,6 +2942,8 @@
   Array.prototype.forEach.call(E("gbIzgara").querySelectorAll("button[data-y]"),function(d){
     d.onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",yon:Number(d.getAttribute("data-y")),ad:benimAdim()}); bildiri("Gimbal: "+d.textContent,2000,"bilgi"); };
   });
+  // 6 Ara: telefonu öne/arkaya çevir (kumandada Fonksiyon tuşu 3 kez; kart 16. sürüm)
+  E("gbCevirBtn").onclick=function(){ if(!gbAktif()||!kontrolVarMi()||!gbKart16()) return; grGonder({t:"gimbal",kart:"cevir",ad:benimAdim()}); bildiri("Telefon çevriliyor",2000,"bilgi"); };
   // 27 Kas: kumanda kartı üzerinden ışık ve roll (dokun: küçük adım, basılı tut: sürekli; kart 1,5 sn tazelenmezse durur)
   E("gbIsikBtn").onclick=function(){ if(!gbAktif()||!kontrolVarMi()) return; grGonder({t:"gimbal",kart:"isik",ad:benimAdim()}); bildiri("Gimbal ışığı",1500,"bilgi"); };
   // 28 Kas: roll düğmeleri roll simgesine dokununca açılır, 5 sn kullanılmazsa kapanır
@@ -4004,7 +4022,7 @@
   // ---------- ev kamerası (Pixel, kendi görüntü sistemi) ----------
   // Pixel'deki kamera.html ile WebRTC. EMQX sadece tanışma mesajlarını taşır: comitok/<oda>/goruntu/k (kameraya), /i (bize).
   var GR_BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SAYFA_SURUM="28 Kas 00:17";
+  var SAYFA_SURUM="6 Ara 15:20";
   var grTurnVar=false, grKamSurum="";   // aktarma (TURN) bilgisi Pixel'den teklifle gelir; burada girilmez
   var grAcik=false, grPc=null, grIstekte=false, grBekleme=null, grOlcum=null, grYet=null;
   var grYedekTik=null, grYedekOldu=false, grKapaliYazildi=false;   // 23 Eki: teklif gelmezse isteği bir kez tekrarla
@@ -4074,6 +4092,7 @@
     }).catch(function(){ bitir(0,0,0); });
   }
   function grGorunur(){ return document.visibilityState!=="hidden"; }
+  var grOtoTekrar=false, grIstekZ=0;   // 6 Ara: kendiliğinden yeniden deneme (oturum başına bir kez)
   function grBaglan(){
     if(kamKapaliMi()&&!yk){
       if(grPc||grIstekte) grBagKapat(false);
@@ -4089,11 +4108,14 @@
     clearTimeout(grYedekTik); grYedekOldu=false;
     if(!grGonder({t:"istek",id:grId,ad:benimAdim(),cz:cihazNo,cg:cihazTahmini(),y:!!yk})){ grOrta("Sunucuya bağlanılıyor…"); return; }   // bağlanınca kendisi tekrar dener
     yaz("Evi izle: istek gönderildi.");
-    grIstekte=true;
+    grIstekte=true; grIstekZ=Date.now();
     grOrta("Eve bağlanılıyor…");
     grVideo.play().catch(function(){});
     grBekleme=setTimeout(function(){
-      if(!grPc){ grIstekte=false; yaz("Evi izle: 15 sn içinde Pixel'den teklif gelmedi."); grOrta("Kamera cevap vermedi. Pixel'de kamera sayfası bekleme modunda mı? Tekrar denemek için dokunun.",true); }
+      if(grPc) return;
+      // 6 Ara: ilk istek boşa giderse (Pixel uyuyor, mesaj kayboldu) kullanıcı ikinci kez dokunmasın: bir kez kendiliğinden tekrar
+      if(!grOtoTekrar&&grAcik&&grPixelIstiyor()&&grGorunur()){ grOtoTekrar=true; grIstekte=false; yaz("Evi izle: 15 sn içinde teklif gelmedi, kendiliğinden yeniden deneniyor."); grBaglan(); return; }
+      grIstekte=false; yaz("Evi izle: 15 sn içinde Pixel'den teklif gelmedi."); grOrta("Kamera cevap vermedi. Pixel'de kamera sayfası bekleme modunda mı? Tekrar denemek için dokunun.",true);
     },15000);
   }
   function grTeklif(m){
@@ -4140,7 +4162,7 @@
       if(p!==grPc) return;
       var s=p.connectionState;
       yaz("Evi izle: bağlantı "+(GR_DURUM_TR[s]||s));
-      if(s==="connected"){ takilmaUyari(""); grOrta(grYet&&!grYet.gor?"Görüntü kapalı":""); grOlcumBaslat(); setTimeout(grMikEsitle,300); grBenDugmeler(); varligimiBildir(); }
+      if(s==="connected"){ grOtoTekrar=false; takilmaUyari(""); grOrta(grYet&&!grYet.gor?"Görüntü kapalı":""); grOlcumBaslat(); setTimeout(grMikEsitle,300); grBenDugmeler(); varligimiBildir(); }
       else if(s==="disconnected") grOrta("Bağlantı zayıf, bekleniyor…");
       else if(s==="failed"){ clearTimeout(grTaniTik); grTeshis(p,function(neden){ if(p!==grPc) return; grBagKapat(true); grOrta(neden+" Ayrıntı: ⚙ > Kayıt. Tekrar denemek için dokunun.",true); }); }
     };
@@ -4431,7 +4453,7 @@
   if(grYatayMedya){ if(grYatayMedya.addEventListener) grYatayMedya.addEventListener("change",duzenUygula); else if(grYatayMedya.addListener) grYatayMedya.addListener(duzenUygula); }
   E("kamDuzen").addEventListener("change",duzenUygula);
   function kameraModuAc(){
-    grAcik=true; gkElleZaman=Date.now();
+    grAcik=true; gkElleZaman=Date.now(); grOtoTekrar=false;
     if(sonDurum||rol==="evde") oturumBas={d:netDonus,t:netTilt};   // her Evi izle açılışı yeni oturum
     document.body.classList.add("kameraModu");
     E("kameraAlan").classList.remove("gizle");
@@ -5464,7 +5486,7 @@
     if(gstYutPid!==null&&e.pointerId===gstYutPid){ gstYutPid=null; grDokunSon=0; return; }   // Göster'in uzun basışı bitti
     if(grHareketVardi){ if(!grPinch&&!grTekParmak) grHareketVardi=false; return; }
     if(gstTiklama(e)){ grDokunSon=0; return; }   // halka görünürken dokunuş = vurgu (çift dokunuş zoom'u o sırada çalışmaz)
-    if(!grPc&&!grIstekte&&grPixelIstiyor()){ gkElleZaman=Date.now(); grBaglan(); return; }
+    if(!grPc&&grPixelIstiyor()&&(!grIstekte||Date.now()-grIstekZ>8000)){ gkElleZaman=Date.now(); grIstekte=false; grBaglan(); return; }   // 6 Ara: istek 8 sn'den uzun takılıysa dokunuş yeniden dener
     var simdi=Date.now();
     if(simdi-grDokunSon<350){
       grDokunSon=0;

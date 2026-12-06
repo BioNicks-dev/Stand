@@ -42,6 +42,11 @@ final class Uyari {
         gonder("Gimbalda açı gelmiyor", "Pixel gimbalı yönetemiyor. Gimbalı güç tuşundan kapatıp açın.", 4, "warning");
     }
 
+    // 6 Ara: gimbal kumanda kartından koptu (çoğunlukla kumanda gimbale takıldığı için); ışık/roll uzaktan çalışmaz
+    static void kartKopma() {
+        gonder("Gimbal karttan koptu", "Işık, roll ve başlangıç uzaktan çalışmıyor. Kumandayı gimbalden çıkarıp kapatın, gimbalin tekerleğine 5 kez basın.", 3, "warning");
+    }
+
     private static void gonder(final String baslik, final String metin, final int oncelik, final String etiket) {
         final String konu = Arama.ntfyKonu();
         if (konu == null || konu.isEmpty()) { Kayit.yaz("Uyarı gönderilemedi: bildirim konusu yok (Ayarlar > Gizlilik). \"" + baslik + "\""); return; }
