@@ -397,7 +397,7 @@
 (function(){
   var SUNUCU_ADRES="wss://l08d16ff.ala.us-east-1.emqxsl.com:8084/mqtt", SUNUCU_KULLANICI="telefon";
   var BUZ=[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}];
-  var SURUM="6 Ara 15:20";                       // sürüm damgası (iPhone'a da gider)
+  var SURUM="6 Ara 15:57";                       // sürüm damgası (iPhone'a da gider)
   var TURN_ADRES="free.expressturn.com:3478";     // ExpressTURN ücretsiz hesap (adres gizli değil; kullanıcı adı/şifre ayarlardan)
   var ZIL_SURE=3000, ZIL_ARA=300000;                 // zil 3 sn; 5 dk içinde tekrar çalmaz
   // Pixel uygulaması (22 Eki): sayfa "Stand Kamera" uygulamasının içinde açıldıysa uygulama kendini StandApp adıyla tanıtır.
@@ -1419,6 +1419,8 @@
     if(!izleyenSayisi()){
       if(takipAcik) takipAyarla(false);
       if(fenerAcik&&!beklemede) fenerAyarla(false);   // bekleme modunda kamera zaten kapanıyor
+      // 6 Ara: gimbal ışığı açık kaldıysa kapat (kumanda kartı üzerinden; ışık durumu gimbalın kendi bildirimi)
+      try{ var ko=kartOzet(); if(ko&&ko.g&&ko.i===true&&typeof APP.kartKomut==="function"){ APP.kartKomut("isik"); tYaz("Son izleyen çıktı: gimbal ışığı kapatıldı."); } }catch(h){}
       if(beklemede&&!kameraSoz) kameraKapat();         // bekleme modunda görüşme bitince kamera kapanır
     }
     if(beklemede) siyahYazisi();
