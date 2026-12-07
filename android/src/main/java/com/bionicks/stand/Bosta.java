@@ -6,7 +6,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 
 // 6 Ara: kimse izlemezken gimbal varsayılana döner (Pixel kuralı: izleyen kalmazsa her şey kapanır).
-// Son izleyen çıkınca (20 sn kimse gelmezse): gimbal ışığı kapanır, mod PTF'ye döner.
+// Son izleyen çıkınca (5 sn kimse gelmezse): gimbal ışığı kapanır, mod PTF'ye döner.
 // N dk içinde kimse gelmezse: gimbal başlangıca döner (kumanda kartı 16+ ile Fonksiyon tuşu 2 kez). AI kamera açıksa dönmez.
 // Kamera sayfası uyurken de çalışsın diye uygulamada (bekçinin yanında) duruyor; sayfa sadece izleyen sayısını söyler.
 final class Bosta {
@@ -42,8 +42,8 @@ final class Bosta {
             izleyen = n;
             if (n > 0) { donusZaman = 0; h.removeCallbacks(bos); return; }
             if (once == 0) return;   // zaten boştaydı
-            // 6 Ara: 20 sn bekle (bağlanırken yeniden deneme ya da kısa kopma "kimse yok" sayılmasın)
-            h.removeCallbacks(bos); h.postDelayed(bos, 20000);
+            // 6 Ara: 5 sn bekle (bağlanırken yeniden deneme ya da kısa kopma "kimse yok" sayılmasın)
+            h.removeCallbacks(bos); h.postDelayed(bos, 5000);
         });
     }
 
