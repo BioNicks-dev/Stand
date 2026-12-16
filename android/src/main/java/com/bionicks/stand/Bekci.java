@@ -112,6 +112,7 @@ public class Bekci extends Service {
             Sayfa.hazirla(this);
             Gimbal.baslat(this);   // uygulama 26: Hohem V3
             KumandaKarti.baslat(this);   // 27 Kas: ışık ve roll için Bluetooth kartı (kumanda köprüsü)
+            NumaraDeneme.baslat(this);   // 15 Ara: tek seferlik GATT numara denemesi (kartsız Android yolu)
             dinle();
             h.postDelayed(kontrol, 30000);
         }
